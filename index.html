@@ -143,6 +143,30 @@ input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px}
 .barlab.b16{margin-left:14px}
 .grid-empty{padding:6px 0 6px 2px;font-size:13px;color:var(--muted)}
 
+/* tabs */
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--line);margin-top:-12px}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 18px;min-height:var(--tap);font-family:var(--display);text-transform:uppercase;font-size:12px;letter-spacing:.2em;font-weight:700;color:var(--muted);cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--fg);border-bottom-color:var(--accent)}
+.view{display:flex;flex-direction:column;gap:30px;min-width:0}
+
+/* scratch mix */
+.deck{display:grid;grid-template-columns:minmax(260px,460px) 1fr;gap:28px;align-items:center}
+.platwrap{position:relative;width:100%;aspect-ratio:1}
+#scPlatter{width:100%;height:100%;display:block;touch-action:none;cursor:grab;border-radius:50%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#scPlatter:active{cursor:grabbing}
+.deckside{display:flex;flex-direction:column;gap:14px;min-width:0}
+#scWave{width:100%;height:84px;display:block;background:var(--panel);border-radius:4px}
+.faderrow{display:flex;gap:12px;align-items:center}
+.fader{position:relative;flex:1;max-width:320px;height:44px;background:var(--panel);border:1px solid var(--line);border-radius:6px;touch-action:none;cursor:ew-resize}
+.fader::before{content:"";position:absolute;left:12px;right:12px;top:50%;height:4px;margin-top:-2px;background:var(--line);border-radius:2px}
+.fader .knob{position:absolute;top:4px;bottom:4px;width:22px;margin-left:-11px;left:100%;background:var(--accent);border-radius:3px;pointer-events:none}
+.fader.cut .knob{background:var(--muted)}
+#scCut{min-width:88px;touch-action:none;-webkit-user-select:none;user-select:none}
+#scStatus{min-height:1.5em}
+#scStatus.err{color:var(--magenta)}
+#scLib select{max-width:280px}
+.dock.off{display:none!important}
+
 /* phone dock */
 .dock{display:none}
 @media (max-width:720px){
@@ -160,6 +184,12 @@ input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px}
   .btn{padding:10px 14px}
   .dock{display:flex;gap:10px;position:fixed;left:0;right:0;bottom:0;z-index:20;padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:var(--panel);border-top:1px solid var(--line)}
   .dock .btn{flex:1;min-height:48px}
+  .deck{grid-template-columns:1fr;gap:16px}
+  .platwrap{max-width:min(420px,92vw);margin:0 auto}
+  .deckside .faderrow{order:-2}
+  .deckside .motorrow{order:-1}
+  .faderrow .fader{max-width:none}
+  .tabs button{flex:1;padding:10px 6px}
   main{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
 }
 @media (hover:none){.mini{min-width:44px;min-height:44px}.seg button{min-width:44px;min-height:44px}}
@@ -177,6 +207,12 @@ input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px}
     <button class="btn small theme" id="themeBtn" aria-label="Change light or dark mode">Theme: Auto</button>
   </header>
 
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Beat Box sections">
+    <button role="tab" data-tab="beat" aria-selected="true">Beat Box</button>
+    <button role="tab" data-tab="scratch" aria-selected="false">Scratch Mix</button>
+  </nav>
+
+  <div id="viewBeat" class="view">
   <div class="stage">
     <div class="pad" id="pad"><canvas id="ring" width="680" height="680" aria-hidden="true"></canvas><img class="helm" src="logo.png" alt="Evol Knight Media helmet"></div>
     <div class="intro">
@@ -282,6 +318,65 @@ input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px}
     <p class="hint">Save everything gives you one file per track (voices as you sang them, the drums as audio and MIDI) plus the mix, all starting at bar 1. In Logic, set the tempo to match, then drag each file to bar 1 of its own track.</p>
     <p class="hint" id="saveHint">The MIDI file has one drum track per Beat Box track. Drag it into Logic and pick any Drum Kit.</p>
   </section>
+  </div>
+
+  <div id="viewScratch" class="view" hidden>
+    <section>
+      <div class="head">
+        <h2>1 · Put a sound on the record</h2>
+        <div class="tools">
+          <button class="btn primary" id="scMic">Record a sound</button>
+          <button class="btn" id="scFileBtn">Add a file</button>
+          <input type="file" id="scFile" accept="audio/*,.m4a,.wav,.mp3,.aif,.aiff,.caf" hidden>
+          <button class="btn" id="scFromBB">Use my Beat Box take</button>
+          <span id="scLib" hidden></span>
+        </div>
+      </div>
+    </section>
+
+    <div class="deck">
+      <div class="platwrap">
+        <canvas id="scPlatter" aria-label="Turntable. Press on the record and drag around it to scratch. A second finger on the record cuts the sound."></canvas>
+      </div>
+      <div class="deckside">
+        <p class="lead">Grab the record and scratch.</p>
+        <p class="muted">Drag around the record like a real platter: pull it back and the sound plays backwards, push it forward and it plays forwards, at the speed your hand moves. Let go and the motor takes over. On a Mac trackpad you can also swipe with two fingers on the record. On iPhone or iPad, scratch with one finger and tap a second finger on the record (or hold <b>Cut</b>) to chop the sound.</p>
+        <div class="tools motorrow">
+          <button class="btn primary" id="scMotor" disabled>Start</button>
+          <button class="btn" id="scCue" disabled>Back to cue</button>
+          <button class="btn small" id="scSetCue" disabled>Set cue here</button>
+          <button class="btn small" id="scLoop" aria-pressed="false">Loop record</button>
+        </div>
+        <div class="tools">
+          <label class="ctl" for="scPitch">Pitch <input type="range" id="scPitch" min="-16" max="16" step="1" value="0"> <b id="scPitchVal">0%</b></label>
+          <span class="ctl">Record speed <b id="scSpeed">0%</b></span>
+        </div>
+        <div class="faderrow">
+          <span class="ctl">Fader</span>
+          <div class="fader" id="scFader" role="slider" aria-label="Crossfader: left is silent, right is full" aria-valuemin="0" aria-valuemax="100"><div class="knob" id="scFaderKnob"></div></div>
+          <button class="btn" id="scCut">Cut</button>
+        </div>
+        <p class="hint">Keys: <b>Space</b> starts and stops the record, hold <b>C</b> to cut, <b>Q</b> jumps back to the cue.</p>
+      </div>
+    </div>
+
+    <canvas id="scWave" aria-label="The whole sound. The white line is the cue, the pink line is where the needle is."></canvas>
+
+    <section>
+      <div class="head">
+        <h2>2 · Record your scratch and save it</h2>
+        <div class="tools">
+          <button class="btn primary" id="scRec" disabled>Record take</button>
+          <button class="btn" id="scPlayTake" disabled>Play take</button>
+          <button class="btn" id="scSaveTake" disabled>Save to Scratch Lab</button>
+          <button class="btn small" id="scBeat">Beat on/off</button>
+        </div>
+      </div>
+      <p class="hint" id="scSaveHint"></p>
+      <p class="hint">Beat on/off plays the Beat Box beat under you so you can scratch in time (97 BPM unless you changed it). Only your scratch is recorded, so the take drops cleanly into Logic.</p>
+      <p id="scStatus" role="status" aria-live="polite">Put a sound on the record to start.</p>
+    </section>
+  </div>
 </main>
 
 <div class="dock" id="dock"><button class="btn" id="dockRec">Record</button><button class="btn" id="dockClick" aria-pressed="true">Click on</button><button class="btn primary" id="dockPlay">Play</button></div>
@@ -1344,6 +1439,471 @@ async function loadInbox() {
 applyTheme(theme);
 renderAll(); loadInbox(); requestAnimationFrame(drawRing);
 say("Nothing recorded yet. The example beat lets you try Play and the grid.");
+</script>
+<script>
+/* EKM Beat Box: Scratch Mix tab.
+ * A virtual turntable. The record's position follows your hand exactly, and the audio is read
+ * from that position at whatever speed and direction the record moves, like a needle in a groove.
+ * Pulling the record back plays the sound truly backwards with the pitch dropping and rising
+ * with your hand, the way real vinyl does. Nothing is a "reverse effect".
+ * Uses the page's ctx(), wav24(), S.server and BB helpers from index.html.
+ */
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const RPM = 100 / 3;                 // 33 1/3
+  const SEC_PER_REV = 60 / RPM;        // 1.8 s per turn at normal speed
+
+  // ---------- the deck DSP (runs in an AudioWorklet, or a ScriptProcessor fallback) ----------
+  const DSP_SRC = `
+  class DeckDSP {
+    constructor(sr) {
+      this.sr = sr; this.L = null; this.R = null; this.n = 0;
+      this.pos = 0; this.v = 0;            // read head (samples) and its speed (1 = normal)
+      this.held = false; this.tgt = 0; this.tv = 0; this.extra = 0;
+      this.motorOn = false; this.pitch = 1; this.loop = false;
+      this.fader = 1; this.faderT = 1;
+      this.startStep = 1 / (0.35 * sr); this.brakeStep = 1 / (0.55 * sr);
+      this.rec = false; this.recBuf = []; this.recLen = 0;
+      this.tick = 0;
+    }
+    msg(m, post) {
+      if (m.buf) { this.L = m.buf[0]; this.R = m.buf[1] || m.buf[0]; this.n = this.L.length; this.pos = m.at || 0; this.v = 0; }
+      if ("held" in m) { this.held = m.held; if (m.held) { this.tgt = this.pos; this.tv = 0; this.extra = 0; } }
+      if ("tgt" in m) { this.tgt = m.tgt; this.tv = m.tv || 0; this.extra = 0; }
+      if ("motorOn" in m) this.motorOn = m.motorOn;
+      if ("pitch" in m) this.pitch = m.pitch;
+      if ("loop" in m) this.loop = m.loop;
+      if ("fader" in m) this.faderT = m.fader;
+      if ("seek" in m) { this.pos = m.seek; this.tgt = m.seek; }
+      if ("rec" in m) { this.rec = m.rec; if (!m.rec && this.recBuf.length) this.flush(post, true); }
+    }
+    sample(buf, p) {
+      const n = this.n; let i = Math.floor(p); const f = p - i;
+      const at = k => { k = i + k; if (this.loop) { k %= n; if (k < 0) k += n; return buf[k]; } return k < 0 || k >= n ? 0 : buf[k]; };
+      const y0 = at(-1), y1 = at(0), y2 = at(1), y3 = at(2);
+      // 4-point Hermite: smooth at any speed, forwards or backwards
+      const c1 = 0.5 * (y2 - y0), c2 = y0 - 2.5 * y1 + 2 * y2 - 0.5 * y3, c3 = 0.5 * (y3 - y0) + 1.5 * (y1 - y2);
+      return ((c3 * f + c2) * f + c1) * f + y1;
+    }
+    flush(post, last) {
+      const out = new Float32Array(this.recLen); let o = 0;
+      for (const b of this.recBuf) { out.set(b, o); o += b.length; }
+      this.recBuf = []; this.recLen = 0;
+      post({ recData: out, last: !!last }, [out.buffer]);
+    }
+    run(outL, outR, frames, post) {
+      const sr = this.sr;
+      for (let s = 0; s < frames; s++) {
+        if (this.held) {
+          // the hand: the target keeps moving at the hand's last speed for up to 40 ms between updates
+          if (this.extra < 0.04 * sr) { this.tgt += this.tv; this.extra++; }
+          const nv = (this.tgt - this.pos) * 0.012;   // follow the hand closely (about 2 ms behind)
+          this.v += (nv - this.v) * 0.25;
+        } else {
+          const m = this.motorOn ? this.pitch : 0, d = m - this.v;
+          const step = this.motorOn ? this.startStep : this.brakeStep;
+          this.v += Math.abs(d) <= step ? d : Math.sign(d) * step;
+        }
+        this.pos += this.v;
+        if (this.loop && this.n) { if (this.pos >= this.n) this.pos -= this.n; if (this.pos < 0) this.pos += this.n; }
+        this.fader += (this.faderT - this.fader) * 0.02;   // about 1 ms: a clean, click-free cut
+        let l = 0, r = 0;
+        if (this.n) { l = this.sample(this.L, this.pos) * this.fader; r = this.sample(this.R, this.pos) * this.fader; }
+        outL[s] = l; if (outR) outR[s] = r;
+      }
+      if (this.rec) {
+        const c = new Float32Array(frames);
+        for (let s = 0; s < frames; s++) c[s] = outR ? 0.5 * (outL[s] + outR[s]) : outL[s];
+        this.recBuf.push(c); this.recLen += frames;
+        if (this.recLen >= 8192) this.flush(post, false);
+      }
+      if ((this.tick += frames) >= 1024) { this.tick = 0; post({ pos: this.pos, v: this.v }); }
+    }
+  }`;
+  const WORKLET_SRC = DSP_SRC + `
+  class DeckProcessor extends AudioWorkletProcessor {
+    constructor() { super(); this.d = new DeckDSP(sampleRate); this.port.onmessage = e => this.d.msg(e.data, (m, t) => this.port.postMessage(m, t)); }
+    process(inputs, outputs) {
+      const o = outputs[0]; this.d.run(o[0], o[1], o[0].length, (m, t) => this.port.postMessage(m, t)); return true;
+    }
+  }
+  registerProcessor("ekm-deck", DeckProcessor);`;
+
+  // ---------- state ----------
+  const D = {
+    node: null, send: null, ready: null, sr: 48000,
+    buf: null, name: "", dur: 0, cue: 0,
+    pos: 0, v: 0, held: false, motorOn: false, pitch: 1, loop: false,
+    grabA: 0, grabPos: 0, lastA: 0, lastT: 0, handV: 0, hand: null, cutters: new Set(),
+    faderVal: 1, faderCut: false, recOn: false, recParts: [], take: null, takeName: "",
+    wheelT: 0, dirHandle: null,
+  };
+  const spr = () => D.sr * SEC_PER_REV; // samples per turn of the record
+
+  async function deck() {
+    if (D.ready) return D.ready;
+    D.ready = (async () => {
+      const a = ctx(); D.sr = a.sampleRate;
+      const out = a.createGain(); out.gain.value = 0.9; out.connect(analyser || a.destination);
+      const onMsg = m => {
+        if (m.pos !== undefined) { D.pos = m.pos; D.v = m.v; }
+        if (m.recData) { D.recParts.push(m.recData); if (m.last) finishTake(); }
+      };
+      try {
+        if (!a.audioWorklet) throw 0;
+        const url = URL.createObjectURL(new Blob([WORKLET_SRC], { type: "text/javascript" }));
+        await a.audioWorklet.addModule(url);
+        D.node = new AudioWorkletNode(a, "ekm-deck", { numberOfInputs: 0, outputChannelCount: [2] });
+        D.node.port.onmessage = e => onMsg(e.data);
+        D.send = (m, t) => D.node.port.postMessage(m, t || []);
+      } catch (e) {
+        // older browsers: run the same deck on the main thread
+        const Deck = new Function(DSP_SRC + "; return DeckDSP;")();
+        const dsp = new Deck(a.sampleRate);
+        D.node = a.createScriptProcessor(512, 0, 2);
+        D.node.onaudioprocess = ev => { const b = ev.outputBuffer; dsp.run(b.getChannelData(0), b.getChannelData(1), b.length, m => onMsg(m)); };
+        D.send = m => dsp.msg(m, x => onMsg(x));
+      }
+      D.node.connect(out);
+      return D.node;
+    })();
+    return D.ready;
+  }
+
+  // ---------- loading a sound onto the record ----------
+  async function loadAudio(audioBuffer, name) {
+    await deck();
+    const a = ctx();
+    // resample to the deck's rate by decoding into an offline context if needed
+    let ab = audioBuffer;
+    if (ab.sampleRate !== D.sr) {
+      const off = new OfflineAudioContext(Math.min(2, ab.numberOfChannels), Math.ceil(ab.duration * D.sr), D.sr);
+      const s = off.createBufferSource(); s.buffer = ab; s.connect(off.destination); s.start(); ab = await off.startRendering();
+    }
+    const L = new Float32Array(ab.getChannelData(0)), R = ab.numberOfChannels > 1 ? new Float32Array(ab.getChannelData(1)) : null;
+    D.buf = { L, R: R || L }; D.name = name.replace(/\.[^.]+$/, ""); D.dur = L.length / D.sr;
+    D.cue = findOnset(L) ; D.motorOn = false;
+    D.send({ buf: R ? [L.slice(), R.slice()] : [L.slice()], at: D.cue, motorOn: false });
+    D.pos = D.cue; drawWave(); syncUI();
+    sayS("Loaded " + D.name + " (" + D.dur.toFixed(1) + " s). The needle is on the first sound. Grab the record and pull it back and forth.");
+  }
+  function findOnset(x) {
+    let pk = 0; for (let i = 0; i < x.length; i += 4) pk = Math.max(pk, Math.abs(x[i]));
+    const th = pk * 0.06; for (let i = 0; i < x.length; i++) if (Math.abs(x[i]) > th) return Math.max(0, i - Math.round(0.01 * D.sr));
+    return 0;
+  }
+  async function loadBytes(bytes, name) {
+    let ab; try { ab = await ctx().decodeAudioData(bytes); } catch (e) { sayS("I couldn't read that file. Try a wav, m4a, mp3 or aif.", true); return; }
+    await loadAudio(ab, name);
+  }
+
+  // ---------- the hand on the record ----------
+  const plat = () => $("scPlatter");
+  const capture = (el, id) => { try { el.setPointerCapture(id); } catch (e) {} };
+  function angleOf(e) {
+    const r = plat().getBoundingClientRect(); return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2));
+  }
+  function grab(e) {
+    if (!D.buf) { sayS("Load a sound first: record one, add a file, or pick one from the library.", true); return; }
+    e.preventDefault();
+    if (D.hand !== null) { // a second finger on the record works the cut (like tapping a crossfader)
+      D.cutters.add(e.pointerId); capture(plat(), e.pointerId); applyFader(); return;
+    }
+    capture(plat(), e.pointerId);
+    D.hand = e.pointerId; D.held = true; D.grabA = D.lastA = angleOf(e); D.unwrap = 0;
+    D.grabPos = D.pos; D.lastT = performance.now(); D.handV = 0; D.handPos = D.pos;
+    D.send({ held: true }); D.send({ tgt: D.pos, tv: 0 });
+  }
+  function move(e) {
+    if (e.pointerId !== D.hand) return;
+    e.preventDefault();
+    const a = angleOf(e); let d = a - D.lastA;
+    if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI;
+    D.lastA = a; D.unwrap += d;
+    const now = performance.now(), dt = Math.max(1, now - D.lastT); D.lastT = now;
+    const p = D.grabPos + (D.unwrap / (2 * Math.PI)) * spr();
+    const inst = (p - D.handPos) / (dt / 1000 * D.sr);       // samples per sample = playback speed
+    D.handV += (inst - D.handV) * 0.5; D.handPos = p;
+    D.send({ tgt: p, tv: D.handV });
+  }
+  function release(e) {
+    if (D.cutters.has(e.pointerId)) { D.cutters.delete(e.pointerId); applyFader(); return; }
+    if (e.pointerId !== D.hand) return;
+    D.hand = null; D.held = false; D.send({ held: false });
+  }
+  // while the hand rests on the record without moving, keep telling the deck it's still
+  function holdTick() {
+    if (D.held && performance.now() - D.lastT > 30) { D.handV *= 0.3; D.send({ tgt: D.handPos, tv: 0 }); D.lastT = performance.now(); }
+  }
+  // two-finger swipes on a Mac trackpad (or a mouse wheel) also move the record
+  function wheel(e) {
+    if (!D.buf) return; e.preventDefault();
+    const now = performance.now();
+    if (!D.wheelHeld) { D.wheelHeld = true; D.held = true; D.handPos = D.pos; D.handV = 0; D.lastT = now; D.send({ held: true }); }
+    const px = (Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : -e.deltaX) * (e.deltaMode === 1 ? 16 : 1);
+    const p = D.handPos - px * (spr() / 900);               // about 900 px of swipe per turn
+    const dt = Math.max(1, now - D.lastT); D.lastT = now;
+    D.handV += ((p - D.handPos) / (dt / 1000 * D.sr) - D.handV) * 0.5; D.handPos = p;
+    D.send({ tgt: p, tv: D.handV });
+    clearTimeout(D.wheelTO);
+    D.wheelTO = setTimeout(() => { D.wheelHeld = false; if (D.hand === null) { D.held = false; D.send({ held: false }); } }, 140);
+  }
+
+  // ---------- crossfader / cut ----------
+  function applyFader() {
+    const cut = D.faderCut || D.cutters.size > 0 || D.keyCut;
+    D.send({ fader: cut ? 0 : D.faderVal });
+    const knob = $("scFaderKnob"); if (knob) knob.style.left = (D.faderVal * 100) + "%";
+    $("scFader").classList.toggle("cut", cut);
+  }
+  function faderDown(e) {
+    e.preventDefault(); capture($("scFader"), e.pointerId); D.faderPtr = e.pointerId; faderMove(e);
+  }
+  function faderMove(e) {
+    if (e.pointerId !== D.faderPtr) return;
+    const r = $("scFader").getBoundingClientRect();
+    D.faderVal = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    D.faderVal = D.faderVal < 0.08 ? 0 : D.faderVal > 0.92 ? 1 : D.faderVal; applyFader();
+  }
+  function faderUp(e) { if (e.pointerId === D.faderPtr) D.faderPtr = null; }
+
+  // ---------- motor, cue, pitch ----------
+  function setMotor(on) { if (!D.buf) return; D.motorOn = on; D.send({ motorOn: on }); syncUI(); }
+  function toCue() { if (!D.buf) return; D.send({ seek: D.cue }); D.pos = D.cue; }
+  function setCue() { if (!D.buf) return; D.cue = D.pos; drawWave(); sayS("Cue set at " + (D.cue / D.sr).toFixed(2) + " s."); }
+
+  // ---------- recording the performance ----------
+  async function toggleRec() {
+    if (!D.buf) { sayS("Load a sound first.", true); return; }
+    await deck();
+    if (!D.recOn) {
+      D.recParts = []; D.take = null; D.recOn = true; D.send({ rec: true }); D.recT0 = Date.now();
+      sayS("Recording your scratch... press Stop take when you're done.");
+    } else { D.recOn = false; D.send({ rec: false }); }
+    syncUI();
+  }
+  function finishTake() {
+    let n = 0; D.recParts.forEach(p => n += p.length);
+    const x = new Float32Array(n); let o = 0; D.recParts.forEach(p => { x.set(p, o); o += p.length; });
+    // trim silence at both ends, keep 20 ms of air
+    let a = 0, b = x.length - 1, th = 0.0015;
+    while (a < b && Math.abs(x[a]) < th) a++; while (b > a && Math.abs(x[b]) < th) b--;
+    const pad = Math.round(0.02 * D.sr);
+    D.take = x.slice(Math.max(0, a - pad), Math.min(x.length, b + pad));
+    D.recParts = [];
+    sayS(D.take.length > D.sr * 0.05 ? "Got a " + (D.take.length / D.sr).toFixed(1) + " s scratch take. Play it back, then save it." : "That take was silent. Try again and move the record while recording.", D.take.length <= D.sr * 0.05);
+    if (D.take.length <= D.sr * 0.05) D.take = null;
+    syncUI();
+  }
+  function playTake() {
+    if (!D.take) return; const a = ctx();
+    const b = a.createBuffer(1, D.take.length, D.sr); b.copyToChannel(D.take, 0);
+    const s = a.createBufferSource(); s.buffer = b; s.connect(analyser || a.destination); s.start();
+  }
+  const takeFile = () => ((D.name || "Sample").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 40) || "Sample") + "_Scratch_v01.wav";
+  async function saveTake() {
+    if (!D.take) return;
+    const bytes = wav24(D.take, D.sr), name = takeFile();
+    if (S.server) {
+      try {
+        const r = await fetch("/api/scratch/save?name=" + encodeURIComponent(name), { method: "POST", headers: { "X-EKM-BeatBox": "1" }, body: bytes });
+        const j = await r.json(); if (!r.ok) throw 0;
+        sayS("Saved " + j.saved + " to Scratch Lab › 02 Scratch Takes. Drag it into Logic."); return;
+      } catch (e) { sayS("Couldn't save to the Scratch Lab folder. Is the Beat Box server still running?", true); return; }
+    }
+    // Chrome or Edge on a computer: write straight into a folder you pick once (choose Scratch Lab)
+    if (window.showDirectoryPicker) {
+      try {
+        if (!D.dirHandle) { sayS("Pick your Scratch Lab folder (MUSIC PRODUCTION › 05 Shared Production Library › Scratch Lab)."); D.dirHandle = await showDirectoryPicker({ id: "ekm-scratch-lab", mode: "readwrite" }); }
+        let final = name, v = 1;
+        const exists = async f => { try { await D.dirHandle.getFileHandle(f); return true; } catch (e) { return false; } };
+        while (await exists(final)) final = name.replace(/_v\d+\.wav$/, "_v" + String(++v).padStart(2, "0") + ".wav");
+        const fh = await D.dirHandle.getFileHandle(final, { create: true }); const w = await fh.createWritable(); await w.write(bytes); await w.close();
+        sayS("Saved " + final + " into " + D.dirHandle.name + "."); return;
+      } catch (e) { if (e && e.name === "AbortError") { sayS("Save cancelled."); return; } }
+    }
+    // iPhone and iPad: hand it to the share sheet so it can go to Files or AirDrop to the Mac
+    const file = new File([bytes], name, { type: "audio/wav" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: name }); sayS("Sent " + name + ". AirDrop it to the Mac and put it in Scratch Lab › 02 Scratch Takes."); return; }
+      catch (e) { if (e && e.name === "AbortError") { sayS("Save cancelled."); return; } }
+    }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([bytes], { type: "audio/wav" })); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); sayS("Downloaded " + name + ". Move it into Scratch Lab › 02 Scratch Takes.");
+  }
+
+  // ---------- sources: mic, file, library, Beat Box track ----------
+  let mic = null;
+  async function toggleMic() {
+    if (mic) { mic.rec.stop(); return; }
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
+    catch (e) { sayS("The microphone isn't available here. Allow it in the browser, or use Add a file.", true); return; }
+    const chunks = [], rec = new MediaRecorder(stream);
+    rec.ondataavailable = ev => ev.data.size && chunks.push(ev.data);
+    rec.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop()); clearInterval(mic.t); mic = null; syncUI();
+      const blob = new Blob(chunks, { type: rec.mimeType || "audio/mp4" });
+      await loadBytes(await blob.arrayBuffer(), "My_Voice_" + new Date().toTimeString().slice(0, 8).replace(/:/g, ""));
+    };
+    rec.start(); mic = { rec, t0: Date.now() };
+    mic.t = setInterval(() => { const s = (Date.now() - mic.t0) / 1000; sayS("Recording from the mic... " + s.toFixed(0) + " s. Press Stop when you're done."); if (s > 30) rec.stop(); }, 200);
+    syncUI();
+  }
+  async function loadLibrary() {
+    const el = $("scLib"); el.innerHTML = "";
+    try {
+      const r = await fetch("/api/scratch/library"); if (!r.ok) throw 0;
+      const j = await r.json(); let group = "";
+      const sel = document.createElement("select"); sel.id = "scLibSel"; sel.setAttribute("aria-label", "Sound library");
+      sel.innerHTML = '<option value="">Pick a sound from your library…</option>';
+      let og = null;
+      j.items.forEach(it => {
+        if (it.group !== group) { group = it.group; og = document.createElement("optgroup"); og.label = group; sel.appendChild(og); }
+        const o = document.createElement("option"); o.value = it.id; o.textContent = it.name; og.appendChild(o);
+      });
+      sel.onchange = async () => {
+        if (!sel.value) return; const it = j.items.find(x => x.id === sel.value);
+        sayS("Loading " + it.name + "...");
+        loadBytes(await (await fetch("/api/scratch/file?id=" + encodeURIComponent(it.id))).arrayBuffer(), it.name);
+      };
+      el.appendChild(sel); el.hidden = false;
+    } catch (e) { el.hidden = true; }
+  }
+  function fromBeatBox() {
+    const t = (typeof activeTrack === "function" && activeTrack()) || (typeof tracks === "function" && tracks()[0]);
+    if (!t || !t.audio) { sayS("There's no Beat Box take yet. Record one on the Beat Box tab first.", true); return; }
+    loadAudio(t.audio, t.name);
+  }
+
+  // ---------- drawing ----------
+  let logo = null;
+  function drawPlatter() {
+    const c = plat(); if (!c || $("viewScratch").hidden) { requestAnimationFrame(drawPlatter); return; }
+    const dpr = Math.min(2, window.devicePixelRatio || 1), w = c.clientWidth;
+    if (c.width !== Math.round(w * dpr)) { c.width = c.height = Math.round(w * dpr); }
+    const g = c.getContext("2d"), W = c.width, R = W / 2;
+    g.clearRect(0, 0, W, W);
+    const ang = D.buf ? (D.pos / spr()) * 2 * Math.PI : 0;
+    // platter rim
+    g.fillStyle = css("--panel"); g.beginPath(); g.arc(R, R, R - 1, 0, 7); g.fill();
+    // the record
+    g.save(); g.translate(R, R); g.rotate(ang);
+    g.fillStyle = "#0b0b0d"; g.beginPath(); g.arc(0, 0, R * 0.95, 0, 7); g.fill();
+    g.strokeStyle = "rgba(255,255,255,.05)"; g.lineWidth = Math.max(1, W / 500);
+    for (let r = R * 0.36; r < R * 0.93; r += R * 0.018) { g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); }
+    // a shine that turns with the record so motion is visible
+    g.fillStyle = "rgba(255,255,255,.06)"; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, R * 0.93, -0.25, 0.25); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, R * 0.93, Math.PI - 0.25, Math.PI + 0.25); g.closePath(); g.fill();
+    // label
+    g.fillStyle = css("--violet") || "#4B0077"; g.beginPath(); g.arc(0, 0, R * 0.33, 0, 7); g.fill();
+    if (!logo) { logo = new Image(); logo.src = document.querySelector("header .logo").src; }
+    if (logo.complete && logo.naturalWidth) { const s = R * 0.36; g.drawImage(logo, -s / 2, -s * 0.62, s, s * logo.naturalHeight / logo.naturalWidth); }
+    g.fillStyle = "#F4F4F5"; g.font = "700 " + Math.round(R * 0.055) + "px Orbitron, sans-serif"; g.textAlign = "center";
+    g.fillText((D.name || "EKM").slice(0, 18).toUpperCase(), 0, R * 0.2);
+    // white sticker: the scratch marker DJs watch
+    g.fillStyle = "#F4F4F5"; g.fillRect(-R * 0.012, -R * 0.93, R * 0.024, R * 0.5);
+    g.restore();
+    // spindle
+    g.fillStyle = "#c9c9cf"; g.beginPath(); g.arc(R, R, R * 0.025, 0, 7); g.fill();
+    // tonearm needle position marker
+    g.strokeStyle = css("--magenta") || "#EA33F7"; g.lineWidth = Math.max(2, W / 180);
+    g.beginPath(); g.moveTo(W * 0.97, W * 0.08); g.lineTo(W * 0.82, W * 0.26); g.stroke();
+    drawHead();
+    requestAnimationFrame(drawPlatter);
+  }
+  let waveImg = null;
+  function drawWave() {
+    const c = $("scWave"); if (!c) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1); c.width = Math.round(c.clientWidth * dpr); c.height = Math.round(c.clientHeight * dpr);
+    const g = c.getContext("2d"), W = c.width, H = c.height; g.clearRect(0, 0, W, H);
+    if (!D.buf) { waveImg = null; return; }
+    const x = D.buf.L, step = x.length / W; g.fillStyle = css("--accent");
+    for (let i = 0; i < W; i++) {
+      let pk = 0; const a = Math.floor(i * step), b = Math.floor((i + 1) * step);
+      for (let k = a; k < b; k += 8) pk = Math.max(pk, Math.abs(x[k]));
+      const h = Math.max(1, pk * H * 0.9); g.fillRect(i, (H - h) / 2, 1, h);
+    }
+    const cx = D.cue / x.length * W; g.fillStyle = css("--fg"); g.fillRect(cx - 1, 0, 2 * dpr, H);
+    waveImg = g.getImageData(0, 0, W, H);
+  }
+  function drawHead() {
+    const c = $("scWave"); if (!c || !waveImg || !D.buf) return;
+    const g = c.getContext("2d"); g.putImageData(waveImg, 0, 0);
+    let p = D.pos; if (D.loop) p = ((p % D.buf.L.length) + D.buf.L.length) % D.buf.L.length;
+    const x = p / D.buf.L.length * c.width; g.fillStyle = css("--magenta"); g.fillRect(x - 1, 0, 3, c.height);
+    const sp = $("scSpeed"); if (sp) sp.textContent = (D.v >= 0 ? "" : "−") + Math.abs(D.v * 100).toFixed(0) + "%" + (D.v < -0.02 ? " ◀ backwards" : "");
+  }
+
+  // ---------- UI ----------
+  function sayS(msg, err) { const s = $("scStatus"); s.textContent = msg; s.classList.toggle("err", !!err); }
+  function syncUI() {
+    const has = !!D.buf;
+    $("scMotor").textContent = D.motorOn ? "Stop" : "Start";
+    $("scMotor").classList.toggle("live", D.motorOn); $("scMotor").classList.toggle("primary", !D.motorOn);
+    ["scMotor", "scCue", "scSetCue", "scRec"].forEach(id => $(id).disabled = !has);
+    $("scRec").textContent = D.recOn ? "Stop take" : "Record take"; $("scRec").classList.toggle("live", D.recOn);
+    $("scPlayTake").disabled = $("scSaveTake").disabled = !D.take;
+    $("scMic").textContent = mic ? "Stop" : "Record a sound"; $("scMic").classList.toggle("live", !!mic);
+    $("scLoop").setAttribute("aria-pressed", String(D.loop));
+    $("scSaveHint").textContent = S.server ? "Takes save straight into Scratch Lab › 02 Scratch Takes as 24-bit WAV, numbered so nothing is overwritten."
+      : window.showDirectoryPicker ? "The first save asks you to pick a folder: choose MUSIC PRODUCTION › 05 Shared Production Library › Scratch Lab."
+      : "On iPhone or iPad, Save opens the share sheet: AirDrop the take to your Mac, or save it to Files.";
+  }
+
+  function init() {
+    const p = plat();
+    p.addEventListener("pointerdown", e => { deck(); grab(e); });
+    p.addEventListener("pointermove", move);
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => p.addEventListener(ev, release));
+    p.addEventListener("wheel", wheel, { passive: false });
+    p.addEventListener("contextmenu", e => e.preventDefault());
+    const f = $("scFader");
+    f.addEventListener("pointerdown", faderDown); f.addEventListener("pointermove", faderMove);
+    ["pointerup", "pointercancel"].forEach(ev => f.addEventListener(ev, faderUp));
+    $("scCut").addEventListener("pointerdown", e => { e.preventDefault(); capture($("scCut"), e.pointerId); D.faderCut = true; applyFader(); });
+    ["pointerup", "pointercancel"].forEach(ev => $("scCut").addEventListener(ev, () => { D.faderCut = false; applyFader(); }));
+    $("scMotor").onclick = () => setMotor(!D.motorOn);
+    $("scCue").onclick = toCue; $("scSetCue").onclick = setCue;
+    $("scLoop").onclick = () => { D.loop = !D.loop; D.send && D.send({ loop: D.loop }); syncUI(); };
+    $("scPitch").oninput = () => { D.pitch = 1 + (+$("scPitch").value) / 100; $("scPitchVal").textContent = (+$("scPitch").value > 0 ? "+" : "") + $("scPitch").value + "%"; D.send && D.send({ pitch: D.pitch }); };
+    $("scRec").onclick = toggleRec; $("scPlayTake").onclick = playTake; $("scSaveTake").onclick = saveTake;
+    $("scMic").onclick = () => { deck(); toggleMic(); };
+    $("scFileBtn").onclick = () => $("scFile").click();
+    $("scFile").onchange = async e => { const fl = e.target.files[0]; if (!fl) return; deck(); await loadBytes(await fl.arrayBuffer(), fl.name); e.target.value = ""; };
+    $("scFromBB").onclick = () => { deck(); fromBeatBox(); };
+    $("scBeat").onclick = () => $("playBtn").click();
+    // keyboard: Space starts/stops the record, C held cuts the sound, Q jumps to the cue
+    window.addEventListener("keydown", e => {
+      if ($("viewScratch").hidden || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+      if (e.code === "Space") { e.preventDefault(); e.stopPropagation(); if (!e.repeat) setMotor(!D.motorOn); }
+      else if (e.code === "KeyC") { if (!D.keyCut) { D.keyCut = true; applyFader(); } }
+      else if (e.code === "KeyQ") toCue();
+    }, true);
+    window.addEventListener("keyup", e => { if (e.code === "KeyC" && D.keyCut) { D.keyCut = false; applyFader(); } }, true);
+    window.addEventListener("resize", drawWave);
+    syncUI(); requestAnimationFrame(drawPlatter); setInterval(holdTick, 20);
+  }
+
+  // tabs
+  window.EKMScratch = {
+    state: D,
+    show(which) {
+      const sc = which === "scratch";
+      $("viewBeat").hidden = sc; $("viewScratch").hidden = !sc; $("dock").classList.toggle("off", sc);
+      document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === which)));
+      try { localStorage.setItem("ekm-bb-tab", which); } catch (e) {}
+      if (sc) { loadLibrary(); drawWave(); syncUI(); }
+    },
+  };
+  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => EKMScratch.show(b.dataset.tab));
+  init();
+  let first = "beat"; try { first = localStorage.getItem("ekm-bb-tab") || "beat"; } catch (e) {}
+  if (/#scratch/.test(location.hash)) first = "scratch";
+  EKMScratch.show(first);
+})();
+
 </script>
 </body>
 </html>
