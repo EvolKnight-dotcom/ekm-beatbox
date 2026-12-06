@@ -779,6 +779,8 @@ if (window.matchMedia) matchMedia("(prefers-color-scheme: light)").addEventListe
 let ac = null, master = null, vmaster = null, analyser = null, micAnalyser = null;
 function ctx() {
   if (!ac) {
+    // iPhone/iPad: play through the speaker even when the ring/silent switch is on (Safari 16.4+)
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
     ac = new (window.AudioContext || window.webkitAudioContext)();
     analyser = ac.createAnalyser(); analyser.fftSize = 256; analyser.smoothingTimeConstant = 0.7;
     master = chain(ac, analyser); vmaster = chain(ac, analyser); analyser.connect(ac.destination); // drums and voices get their own bus (the kit's tone filter is drums only)
@@ -1738,12 +1740,15 @@ say("Nothing recorded yet. The example beat lets you try Play and the grid.");
   async function toggleMic() {
     if (mic) { mic.rec.stop(); return; }
     let stream;
+    try { if (navigator.audioSession) navigator.audioSession.type = "play-and-record"; } catch (e) {}
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
-    catch (e) { sayS("The microphone isn't available here. Allow it in the browser, or use Add a file.", true); return; }
+    catch (e) { try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (x) {} sayS("The microphone isn't available here. Allow it in the browser, or use Add a file.", true); return; }
     const chunks = [], rec = new MediaRecorder(stream);
     rec.ondataavailable = ev => ev.data.size && chunks.push(ev.data);
     rec.onstop = async () => {
       stream.getTracks().forEach(t => t.stop()); clearInterval(mic.t); mic = null; syncUI();
+      // back to speaker playback so the record isn't stuck quiet in the earpiece after recording
+      try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
       const blob = new Blob(chunks, { type: rec.mimeType || "audio/mp4" });
       await loadBytes(await blob.arrayBuffer(), "My_Voice_" + new Date().toTimeString().slice(0, 8).replace(/:/g, ""));
     };
@@ -1870,7 +1875,10 @@ say("Nothing recorded yet. The example beat lets you try Play and the grid.");
     $("scPitch").oninput = () => { D.pitch = 1 + (+$("scPitch").value) / 100; $("scPitchVal").textContent = (+$("scPitch").value > 0 ? "+" : "") + $("scPitch").value + "%"; D.send && D.send({ pitch: D.pitch }); };
     $("scRec").onclick = toggleRec; $("scPlayTake").onclick = playTake; $("scSaveTake").onclick = saveTake;
     $("scMic").onclick = () => { deck(); toggleMic(); };
-    $("scFileBtn").onclick = () => $("scFile").click();
+    $("scFileBtn").onclick = () => { deck(); $("scFile").click(); };
+    // iOS only lets audio start inside a tap: wake the audio engine on any tap in the Scratch tab
+    $("viewScratch").addEventListener("click", () => { if (ac && ac.state !== "running") ac.resume(); });
+    $("viewScratch").addEventListener("touchend", () => { if (ac && ac.state !== "running") ac.resume(); }, { passive: true });
     $("scFile").onchange = async e => { const fl = e.target.files[0]; if (!fl) return; deck(); await loadBytes(await fl.arrayBuffer(), fl.name); e.target.value = ""; };
     $("scFromBB").onclick = () => { deck(); fromBeatBox(); };
     $("scBeat").onclick = () => $("playBtn").click();
